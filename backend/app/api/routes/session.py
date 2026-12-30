@@ -31,4 +31,5 @@ def get_session_info(
         consent_acknowledged=consent.acknowledged,
         disclosure_version=settings.disclosure_version,
         api_key_source=api_key_status.source,
+        gemini_model=settings.gemini_model,
     )

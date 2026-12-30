@@ -156,7 +156,7 @@ def _extract_response_text(response: Any) -> str:
 class GeminiService:
     """Backend-only wrapper around the official Google GenAI SDK (`google-genai`)."""
 
-    def __init__(self, model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, model: str = "gemini-4-hydrogen") -> None:
         self.model = model
 
     def _build_client(self, api_key: str) -> genai.Client:
@@ -196,7 +196,9 @@ class GeminiService:
             system_instruction=_SYSTEM_INSTRUCTION,
             response_mime_type="application/json",
             response_schema=AnalysisResult,
-            temperature=0.1,
+            thinking_config=types.ThinkingConfig(
+                thinking_level=types.ThinkingLevel.MEDIUM,
+            ),
         )
 
         last_parse_error: Exception | None = None

@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     encryption_master_key: str = "dev-only-encryption-key-change-in-production"
 
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-4-hydrogen"
 
     disclosure_version: str = "2026-12-v1"
 
@@ -50,6 +50,14 @@ class Settings(BaseSettings):
             stripped = value.strip()
             return stripped or None
         return value
+
+    @field_validator("gemini_model", mode="before")
+    @classmethod
+    def _default_model_if_blank(cls, value: str | None) -> str:
+        if isinstance(value, str):
+            stripped = value.strip()
+            return stripped or "gemini-4-hydrogen"
+        return "gemini-4-hydrogen"
 
     @property
     def cors_origins(self) -> list[str]:

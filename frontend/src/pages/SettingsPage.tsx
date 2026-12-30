@@ -7,7 +7,7 @@ import { api } from '../lib/api'
 import type { ApiKeyStatusResponse } from '../types/api'
 
 export function SettingsPage() {
-  const { setApiKeySource } = useSession()
+  const { session, setApiKeySource } = useSession()
   const [status, setStatus] = useState<ApiKeyStatusResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [apiKeyInput, setApiKeyInput] = useState('')
@@ -174,7 +174,7 @@ export function SettingsPage() {
               Current Status
             </h2>
             <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Model: <code>{status?.model ?? 'gemini-2.5-flash'}</code>
+              Model: <code>{status?.model ?? session?.gemini_model ?? 'Configured via server GEMINI_MODEL'}</code>
             </p>
           </div>
           {loading ? (

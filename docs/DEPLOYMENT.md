@@ -22,7 +22,7 @@ This guide covers deploying BriefReady as a publicly accessible, judge-ready web
 | `COOKIE_SECURE` | `true` | Required over HTTPS |
 | `COOKIE_SAMESITE` | `none` (if frontend/backend on different origins) or `lax` (recommended if proxied/same-site) | For cross-site cookies, browsers require `SameSite=None; Secure` |
 | `GEMINI_API_KEY` | Optional default Gemini API key | Server-side only; never expose to frontend |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Official Google GenAI model |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Official Google GenAI model (defaults to `gemini-4-hydrogen`; displayed dynamically in AI Disclosure and Settings) |
 | `DISCLOSURE_VERSION` | `2026-12-v1` | Bump whenever disclosure wording changes |
 
 Generate `ENCRYPTION_MASTER_KEY`:

@@ -204,3 +204,16 @@ def test_analyze_missing_api_key_returns_clear_error(app_factory, test_settings)
     )
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "api_key_missing"
+
+
+def test_session_and_consent_disclose_configured_gemini_model(app_factory, test_settings):
+    custom_settings = test_settings.model_copy(update={"gemini_model": "gemini-4-hydrogen-preview"})
+    client = TestClient(app_factory(custom_settings))
+
+    session_res = client.get("/api/v1/session")
+    assert session_res.status_code == 200
+    assert session_res.json()["gemini_model"] == "gemini-4-hydrogen-preview"
+
+    consent_res = client.get("/api/v1/consent")
+    assert consent_res.status_code == 200
+    assert consent_res.json()["gemini_model"] == "gemini-4-hydrogen-preview"

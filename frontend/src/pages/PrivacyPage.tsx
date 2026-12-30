@@ -39,6 +39,7 @@ export function PrivacyPage() {
     <DisclosureContent
       mode="page"
       version={status?.disclosure_version ?? session?.disclosure_version ?? '2026-12-v1'}
+      geminiModel={status?.gemini_model ?? session?.gemini_model ?? null}
       alreadyAcknowledged={status?.acknowledged ?? session?.consent_acknowledged ?? false}
       acknowledgedAt={status?.acknowledged_at ?? null}
       onAcknowledge={handleAcknowledge}

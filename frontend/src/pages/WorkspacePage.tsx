@@ -311,6 +311,7 @@ export function WorkspacePage() {
       <DisclosureContent
         mode="gate"
         version={session?.disclosure_version ?? '2026-12-v1'}
+        geminiModel={session?.gemini_model ?? null}
         alreadyAcknowledged={false}
         acknowledgedAt={null}
         onAcknowledge={handleAcknowledgeFromGate}
@@ -548,7 +549,7 @@ export function WorkspacePage() {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--ink-secondary)]">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-forest)]" aria-hidden="true" />
-              Google Gemini API ·{' '}
+              Google Gemini API{session?.gemini_model ? ` (${session.gemini_model})` : ''} ·{' '}
               <Link to="/privacy" className="underline decoration-[var(--accent-gold)] underline-offset-4 hover:text-[var(--accent-forest)]">
                 Privacy &amp; AI disclosure
               </Link>

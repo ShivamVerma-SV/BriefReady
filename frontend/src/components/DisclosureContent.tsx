@@ -18,6 +18,7 @@ const GOOGLE_LINKS = [
 
 interface DisclosureContentProps {
   version: string
+  geminiModel?: string | null
   alreadyAcknowledged: boolean
   acknowledgedAt: string | null
   onAcknowledge?: () => Promise<void>
@@ -30,6 +31,7 @@ interface DisclosureContentProps {
 
 export function DisclosureContent({
   version,
+  geminiModel,
   alreadyAcknowledged,
   acknowledgedAt,
   onAcknowledge,
@@ -87,6 +89,17 @@ export function DisclosureContent({
           <ul className="mt-2.5 list-disc space-y-2 pl-5 text-[var(--ink-secondary)]">
             <li>
               BriefReady uses <strong>Google&apos;s Gemini API</strong> exclusively from the backend server to extract structured requirements, ambiguities, missing decisions, deliverables, and clarification questions.
+            </li>
+            <li>
+              Active configured model:{' '}
+              {geminiModel ? (
+                <code className="rounded bg-[var(--surface-mint)] px-1.5 py-0.5 font-medium text-[var(--accent-forest)]">
+                  {geminiModel}
+                </code>
+              ) : (
+                <span>loaded dynamically from the server&apos;s <code>GEMINI_MODEL</code> configuration</span>
+              )}
+              . If the server administrator changes <code>GEMINI_MODEL</code> in <code>.env</code>, this disclosure updates automatically.
             </li>
             <li>
               When you click <strong>Analyse with Gemini</strong>, the project request text you submit is transmitted to Google for AI processing.

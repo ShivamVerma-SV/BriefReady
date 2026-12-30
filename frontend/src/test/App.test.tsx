@@ -71,7 +71,7 @@ const sampleAnalyzeResponse: AnalyzeResponse = {
   },
 }
 
-function mockBaseSession(consentAcknowledged = false) {
+function mockBaseSession(consentAcknowledged = false, geminiModel = 'gemini-4-hydrogen') {
   vi.spyOn(api, 'getSession').mockResolvedValue({
     session_active: true,
     expires_at: '2027-03-30T00:00:00Z',
@@ -80,6 +80,7 @@ function mockBaseSession(consentAcknowledged = false) {
     consent_acknowledged: consentAcknowledged,
     disclosure_version: '2026-12-v1',
     api_key_source: 'default',
+    gemini_model: geminiModel,
   })
 }
 
@@ -110,6 +111,7 @@ describe('BriefReady Frontend Core Flows', () => {
       disclosure_version: '2026-12-v1',
       acknowledged: true,
       acknowledged_at: '2026-12-30T06:00:00Z',
+      gemini_model: 'gemini-4-hydrogen',
       links: [],
     })
     const analyzeSpy = vi.spyOn(api, 'analyze').mockResolvedValue({
@@ -117,7 +119,7 @@ describe('BriefReady Frontend Core Flows', () => {
       is_demo: false,
       label: null,
       provider: 'Google Gemini API',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-4-hydrogen',
     })
 
     const user = userEvent.setup()
@@ -126,10 +128,11 @@ describe('BriefReady Frontend Core Flows', () => {
     await user.click(screen.getByRole('button', { name: /load example request/i }))
     await user.click(screen.getByRole('button', { name: /analyse with gemini/i }))
 
-    // Disclosure gate appears and Gemini has NOT been called yet
+    // Disclosure gate appears and dynamically discloses configured Gemini model
     expect(
       await screen.findByRole('heading', { name: /before sending your request to gemini/i }),
     ).toBeInTheDocument()
+    expect(screen.getByText('gemini-4-hydrogen')).toBeInTheDocument()
     expect(analyzeSpy).not.toHaveBeenCalled()
 
     // Submitting without checkbox shows validation error
@@ -225,7 +228,7 @@ describe('BriefReady Frontend Core Flows', () => {
       has_default_key: true,
       custom_key_hint: null,
       custom_key_updated_at: null,
-      model: 'gemini-2.5-flash',
+      model: 'gemini-4-hydrogen',
     })
     const saveKeySpy = vi.spyOn(api, 'saveApiKey').mockResolvedValue({
       source: 'custom',
@@ -234,7 +237,7 @@ describe('BriefReady Frontend Core Flows', () => {
       has_default_key: true,
       custom_key_hint: '••••9876',
       custom_key_updated_at: '2026-12-30T06:15:00Z',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-4-hydrogen',
     })
 
     const user = userEvent.setup()

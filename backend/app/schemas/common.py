@@ -29,3 +29,4 @@ class SessionInfoResponse(BaseModel):
     consent_acknowledged: bool
     disclosure_version: str
     api_key_source: str
+    gemini_model: str

@@ -35,6 +35,7 @@ class ConsentService:
             disclosure_version=version,
             acknowledged=record is not None,
             acknowledged_at=record.acknowledged_at if record else None,
+            gemini_model=self.settings.gemini_model,
             links=DISCLOSURE_LINKS,
         )
 
@@ -63,5 +64,6 @@ class ConsentService:
             disclosure_version=target_version,
             acknowledged=True,
             acknowledged_at=record.acknowledged_at,
+            gemini_model=self.settings.gemini_model,
             links=DISCLOSURE_LINKS,
         )

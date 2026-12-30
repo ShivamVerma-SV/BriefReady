@@ -144,6 +144,7 @@ export interface ConsentStatusResponse {
   disclosure_version: string
   acknowledged: boolean
   acknowledged_at: string | null
+  gemini_model: string
   links: DisclosureLink[]
 }
 
@@ -155,6 +156,7 @@ export interface SessionInfoResponse {
   consent_acknowledged: boolean
   disclosure_version: string
   api_key_source: ApiKeySource
+  gemini_model: string
 }
 
 export interface ApiErrorPayload {

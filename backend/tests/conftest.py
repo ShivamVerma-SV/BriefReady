@@ -73,7 +73,7 @@ def test_settings() -> Settings:
         session_secret="test-session-secret-32-bytes-long-abc",
         encryption_master_key="dGVzdC1tYXN0ZXIta2V5LTMyLWJ5dGVzLWxvbmctMTI=",
         gemini_api_key="default-env-fake-key-123456",
-        gemini_model="gemini-2.5-flash",
+        gemini_model="gemini-4-hydrogen",
         disclosure_version="2026-12-v1",
         cookie_secure=False,
         cookie_samesite="lax",
@@ -109,7 +109,7 @@ def db_session() -> Generator[Session]:
 @pytest.fixture()
 def mock_gemini() -> MagicMock:
     mock = MagicMock(spec=GeminiService)
-    mock.model = "gemini-2.5-flash"
+    mock.model = "gemini-4-hydrogen"
     mock.analyze_request.return_value = make_valid_analysis()
     mock.validate_api_key.return_value = (True, "API key validated successfully.", None)
     return mock
