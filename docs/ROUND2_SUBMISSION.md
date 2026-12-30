@@ -46,8 +46,9 @@
 - **Frontend Vitest + RTL:** `6 passed` (input validation, disclosure gate, demo mode + edit + save, saved projects + delete dialog, API key settings, mobile navigation).
 - **Frontend Build:** `tsc -b && vite build` succeeded cleanly.
 - **Database Migrations:** `alembic upgrade head` → `downgrade base` → `upgrade head` verified on MySQL 8.4 LTS.
+- **Live Browser End-to-End Verification (`http://127.0.0.1:5173` → FastAPI → MySQL 8.4):** Verified Landing/Workspace, Load example request, Sample Mode banner and all 7 editable sections, Save Project (`/projects/:id`), Saved Projects listing, Delete confirmation dialog + persistence across reload, Settings masked key + show/hide toggle, and Privacy & AI disclosure page with zero console errors.
 - **Real Gemini API smoke test:** Not executed (no live `GEMINI_API_KEY` configured in local environment).
-- **Playwright E2E:** Not executed yet in this environment.
+- **Playwright E2E:** Not executed as a scripted suite yet; live interactive browser verification completed above.
 
 ## 5. Known Bugs, Gaps & Honest Limitations
 

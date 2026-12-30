@@ -141,7 +141,7 @@ export function ProjectsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           {projects.length > 0 && (
             <button
               type="button"
@@ -149,7 +149,7 @@ export function ProjectsPage() {
                 setDeleteAllConfirmText('')
                 setDeleteAllOpen(true)
               }}
-              className="inline-flex items-center gap-2 rounded-md border border-[var(--status-missing-border)] bg-white px-3.5 py-2 text-sm font-medium text-[#8E2F2F] transition hover:bg-[var(--status-missing-bg)]"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[var(--status-missing-border)] bg-white px-3.5 py-2 text-sm font-medium text-[#8E2F2F] transition hover:bg-[var(--status-missing-bg)]"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               Delete all
@@ -157,7 +157,7 @@ export function ProjectsPage() {
           )}
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-forest)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--accent-forest-hover)]"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-[var(--accent-forest)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--accent-forest-hover)]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             New Brief
