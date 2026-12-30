@@ -32,7 +32,7 @@ engine = _build_engine()
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, class_=Session)
 
 
-def get_db() -> Generator[Session]:
+def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db

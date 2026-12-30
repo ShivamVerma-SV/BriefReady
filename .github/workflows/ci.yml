@@ -2,41 +2,110 @@ name: BriefReady CI
 
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
+    name: Backend (Lint, Migrations, Pytest & MySQL 8.4)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: briefready_test
+          MYSQL_USER: briefready_ci
+          MYSQL_PASSWORD: ci_test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u briefready_ci -pci_test_password --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: mysql+pymysql://briefready_ci:ci_test_password@127.0.0.1:3306/briefready_test?charset=utf8mb4
+      SESSION_SECRET: ci-only-session-secret-not-used-in-production-32bytes
+      ENCRYPTION_MASTER_KEY: Y2ktb25seS1tYXN0ZXIta2V5LTMyLWJ5dGVzLWxvbmctMDA=
+      GEMINI_API_KEY: ""
+      GEMINI_MODEL: gemini-4-hydrogen
+      RUN_MYSQL_INTEGRATION: "1"
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - name: Install dependencies
-        run: uv sync --frozen
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies from lockfile
+        run: uv sync --frozen --python 3.12
+
       - name: Run Ruff lint
-        run: uv run ruff check app tests
-      - name: Run Pytest suite
-        run: uv run pytest -v
+        run: uv run --no-sync ruff check app tests
+
+      - name: Run Alembic migrations against MySQL 8.4
+        run: uv run --no-sync alembic upgrade head
+
+      - name: Run full Pytest suite (with MySQL integration & coverage)
+        run: uv run --no-sync pytest -v --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
+
+      - name: Upload backend coverage artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+          if-no-files-found: warn
+          retention-days: 14
 
   frontend:
+    name: Frontend (Lint, Vitest & Build)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
+
+      - name: Install frontend dependencies
         run: npm ci
-      - name: Run Vitest tests
-        run: npm test
+
+      - name: Run frontend lint (oxlint)
+        run: npm run lint
+
+      - name: Run frontend tests (Vitest)
+        run: npm test -- --run
+
       - name: Build production bundle
         run: npm run build

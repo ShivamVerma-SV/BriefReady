@@ -82,7 +82,7 @@ def test_settings() -> Settings:
 
 
 @pytest.fixture()
-def db_session() -> Generator[Session]:
+def db_session() -> Generator[Session, None, None]:
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -121,7 +121,7 @@ def app_factory(db_session: Session, test_settings: Settings, mock_gemini: Magic
         active_settings = settings_override or test_settings
         app = create_app()
 
-        def _override_db() -> Generator[Session]:
+        def _override_db() -> Generator[Session, None, None]:
             yield db_session
 
         app.dependency_overrides[get_db] = _override_db
