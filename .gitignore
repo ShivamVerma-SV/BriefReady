@@ -1,0 +1,43 @@
+# Environment files and secrets (never commit!)
+.env
+.env.*
+!.env.example
+*.env.local
+backend/.env
+frontend/.env
+
+# OS & editor artifacts
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+dist/
+build/
+*.egg-info/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+*.log
+
+# Local sqlite test artifacts (if any)
+*.db
+*.sqlite3
