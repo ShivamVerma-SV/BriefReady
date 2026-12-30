@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     database_url: str = (
         "mysql+pymysql://briefready:local_dev_password@127.0.0.1:3307/briefready?charset=utf8mb4"
     )
+    database_ssl: bool | None = None
 
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
