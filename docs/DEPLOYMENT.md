@@ -1,67 +1,77 @@
 # BriefReady Deployment Guide
 
-This guide covers deploying BriefReady as a publicly accessible, judge-ready web application without requiring judges to authenticate into developer accounts.
+BriefReady deploys **both the React/Vite frontend and FastAPI backend in one Vercel project** using the root [vercel.json](../vercel.json) (Vercel Services monorepo routing), connected to an external **managed MySQL 8.x database** (Vercel does not host MySQL itself).
 
-## Recommended Production Topology
+Because `/api/*`, `/health`, and the SPA are served from the **same origin**, HttpOnly session cookies and CSRF protection stay **first-party**—even in Incognito/private windows.
 
-1. **Frontend**: Vercel (static SPA build from `frontend/`)
-2. **Backend**: Render, Railway, or Fly.io container hosting (`backend/Dockerfile`)
-   - *Avoid pure short-timeout serverless functions* for the FastAPI backend because Gemini analysis calls can take several seconds and SQLAlchemy maintains a pooled MySQL connection.
-3. **Database**: Managed MySQL 8.x (e.g., Railway MySQL, PlanetScale, TiDB Cloud Serverless MySQL-compatible, Aiven MySQL, or AWS RDS).
+## 1. Provision a Managed MySQL 8.x Database
 
-## Required Environment Variables
+Create a managed MySQL 8.x database (for example **Aiven for MySQL**, **TiDB Cloud Serverless** MySQL-compatible, **Railway MySQL**, or **AWS RDS MySQL**) and copy its connection URI using the `mysql+pymysql://` SQLAlchemy driver:
 
-### Backend (deployment secrets)
-| Variable | Purpose | Notes |
+```text
+mysql+pymysql://USER:PASSWORD@HOST:PORT/DB_NAME?charset=utf8mb4
+```
+
+Run Alembic migrations **once** against that database (never run migrations on every serverless cold start):
+
+```bash
+cd backend
+DATABASE_URL="mysql+pymysql://USER:PASSWORD@HOST:PORT/DB_NAME?charset=utf8mb4" uv run alembic upgrade head
+```
+
+## 2. Import into Vercel (Frontend + Backend Together)
+
+1. Go to **Vercel Dashboard → Add New → Project**.
+2. Import `ShivamVerma-SV/BriefReady` (branch `main`).
+3. Leave the **Root Directory** as the repository root (`./`) so Vercel picks up the root `vercel.json`:
+   - `frontend/` → Vite static SPA (`dist`)
+   - `backend/` → FastAPI serverless function (`app/main.py`, Python 3.12 from `pyproject.toml` / `uv.lock`)
+   - `/api/:path*` and `/health` → routed to `backend`
+   - `/(.*)` → routed to `frontend`
+4. Add the environment variables below under **Project Settings → Environment Variables**.
+5. Click **Deploy**.
+
+> **Note:** On Vercel, `backend/app/core/database.py` automatically detects the `VERCEL` environment variable and switches SQLAlchemy to `NullPool` so serverless invocations do not exhaust your managed MySQL connection limit.
+
+## 3. Required Environment Variables (Vercel Project Settings)
+
+| Variable | Value / Purpose | Scope |
 | --- | --- | --- |
-| `APP_ENV` | `production` | Enforces `COOKIE_SECURE=true` and disables `/docs` |
-| `DATABASE_URL` | `mysql+pymysql://USER:PASS@HOST:PORT/DB?charset=utf8mb4` | Managed MySQL connection string |
-| `ALLOWED_ORIGINS` | `https://your-frontend.vercel.app` | Exact frontend origin (no `*` with credentials) |
-| `SESSION_SECRET` | Long random string (32+ bytes) | HMAC-SHA256 secret for hashing session tokens |
-| `ENCRYPTION_MASTER_KEY` | Base64-encoded 32-byte key | AES-256-GCM master key for session API keys |
-| `COOKIE_SECURE` | `true` | Required over HTTPS |
-| `COOKIE_SAMESITE` | `none` (if frontend/backend on different origins) or `lax` (recommended if proxied/same-site) | For cross-site cookies, browsers require `SameSite=None; Secure` |
-| `GEMINI_API_KEY` | Optional default Gemini API key | Server-side only; never expose to frontend |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | Official Google GenAI model (defaults to `gemini-4-hydrogen`; displayed dynamically in AI Disclosure and Settings) |
-| `DISCLOSURE_VERSION` | `2026-12-v1` | Bump whenever disclosure wording changes |
+| `APP_ENV` | `production` (enforces `COOKIE_SECURE=true`, disables `/docs`) | Backend runtime |
+| `DATABASE_URL` | `mysql+pymysql://USER:PASS@HOST:PORT/DB?charset=utf8mb4` | Backend secret |
+| `ALLOWED_ORIGINS` | `https://your-project.vercel.app` (exact origin; no `*` with credentials) | Backend |
+| `SESSION_SECRET` | Random 32+ byte secret (HMAC-SHA256 session token hashing) | Backend secret |
+| `ENCRYPTION_MASTER_KEY` | Base64-encoded 32-byte key (AES-256-GCM custom key encryption) | Backend secret |
+| `COOKIE_SECURE` | `true` | Backend |
+| `COOKIE_SAMESITE` | `lax` (works cleanly with same-origin Vercel routing) | Backend |
+| `GEMINI_API_KEY` | Optional default Gemini API key (leave empty to require user key or Sample Mode) | Backend secret |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` (displayed dynamically in AI Disclosure and Settings) | Backend |
+| `DISCLOSURE_VERSION` | `2026-12-v1` (bump when disclosure text changes) | Backend |
+| `VITE_API_BASE_URL` | **Leave empty** (frontend calls relative `/api/*` on the same Vercel origin) | Frontend build |
 
 Generate `ENCRYPTION_MASTER_KEY`:
+
 ```bash
 python -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())"
 ```
 
-### Frontend (Vercel)
-| Variable | Purpose |
-| --- | --- |
-| `VITE_API_BASE_URL` | Public backend base URL (e.g., `https://briefready-api.onrender.com`), or empty if using Vercel rewrites to proxy `/api` |
+> **Security:** Never prefix `GEMINI_API_KEY`, `SESSION_SECRET`, `ENCRYPTION_MASTER_KEY`, or `DATABASE_URL` with `VITE_`.
 
-> **Important Security Note**: NEVER put `GEMINI_API_KEY`, `SESSION_SECRET`, `ENCRYPTION_MASTER_KEY`, or database passwords in `VITE_*` variables.
+## 4. Alternative: Separate Container Backend
 
-## Database Migrations
+If you prefer an always-on container instead of Vercel Python serverless, deploy `backend/Dockerfile` to Render, Railway, Fly.io, or AWS Lightsail, set `VITE_API_BASE_URL` on the frontend project, and set `COOKIE_SAMESITE=none` + `COOKIE_SECURE=true` with exact `ALLOWED_ORIGINS`.
 
-The backend container runs `alembic upgrade head` automatically before starting Uvicorn (`backend/Dockerfile`). To run manually:
-```bash
-cd backend
-alembic upgrade head
-```
-
-## Cookie & CORS Strategy
-
-For the smoothest incognito-window experience across Safari, Chrome, and Firefox:
-- Best option: configure a Vercel rewrite (`/api/*` -> `https://your-backend-host/api/*`) so the frontend and API share the same origin (`COOKIE_SAMESITE=lax`, `COOKIE_SECURE=true`, no third-party cookie blocking in incognito mode!).
-- Alternative: separate origins with exact `ALLOWED_ORIGINS` and `COOKIE_SAMESITE=none`, `COOKIE_SECURE=true` (note: strict browsers may restrict third-party cookies in private windows).
-
-## Retention Policy
+## 5. Retention Policy
 
 - Anonymous sessions expire after **90 days of inactivity** (`SESSION_TTL_DAYS=90`, sliding expiry refreshed on activity).
-- Saved projects are **never** silently deleted solely because an anonymous cookie expired; users control deletion individually or via the **Delete all** action in Saved Projects.
-- When a session record is explicitly deleted, foreign-key `ON DELETE CASCADE` removes all child projects, encrypted API keys, and consent records cleanly.
+- Saved projects are **never** silently deleted solely because an anonymous cookie expired; users control deletion individually or via **Delete all** in Saved Projects.
+- Deleting a session cascades cleanly to its projects, encrypted API keys, and consent records.
 
-## Verification Checklist
+## 6. Post-Deploy Verification Checklist
 
-1. `GET https://<backend>/api/v1/health` returns `{"status":"healthy","database":"connected",...}`.
-2. Open the deployed frontend URL in a **private/incognito** window.
-3. Click **Try Sample Mode** — verify `"Sample analysis — not generated by AI."` appears without an API key.
-4. Edit a finding, click **Save Project**, reload, visit **Saved Projects**, rename, and delete it.
-5. Visit **Settings** and confirm the status badge accurately reflects key configuration without exposing raw secrets.
-6. Attempt **Analyse with Gemini** — verify the full-page **Privacy & AI Disclosure** gate blocks submission until the checkbox is checked.
+1. Open `https://<your-project>.vercel.app/api/v1/health` — expect `{"status":"healthy","database":"connected",...}`.
+2. Open `https://<your-project>.vercel.app` in an **incognito/private** window.
+3. Click **Try Sample Mode** — confirm `"Sample analysis — not generated by AI."` renders without an API key.
+4. Edit a finding, click **Save Project**, reload the page, visit **Saved Projects**, rename, and delete it.
+5. Visit **Settings** — verify status badge and masked key input without exposing raw secrets.
+6. Attempt **Analyse with Gemini** — verify the full-page **Privacy & AI Disclosure** gate displays the live `GEMINI_MODEL` and blocks requests until acknowledged.

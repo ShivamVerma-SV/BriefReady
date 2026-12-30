@@ -1,8 +1,10 @@
+import os
 from collections.abc import Generator
 from typing import Any
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -15,12 +17,15 @@ def _build_engine():
     settings = get_settings()
     connect_args: dict[str, Any] = {}
     kwargs: dict[str, Any] = {
-        "pool_pre_ping": True,
         "future": True,
     }
     if settings.database_url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
+    elif os.getenv("VERCEL"):
+        # Serverless functions should not hold persistent idle pool connections.
+        kwargs["poolclass"] = NullPool
     else:
+        kwargs["pool_pre_ping"] = True
         kwargs["pool_recycle"] = 1800
         kwargs["pool_size"] = 5
         kwargs["max_overflow"] = 10
